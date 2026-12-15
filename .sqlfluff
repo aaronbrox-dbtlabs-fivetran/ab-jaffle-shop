@@ -1,0 +1,12 @@
+# Starter rules for dbt models on Snowflake.
+# Run `sqlfluff lint models/` from the project root.
+[sqlfluff]
+dialect = snowflake
+templater = jinja
+rules = CP01, LT01, LT12
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
