@@ -44,3 +44,10 @@ models:
       +materialized: table
 flags:
   require_generic_test_arguments_property: true
+
+sources:
+  <resource-path>:
+    +freshness:
+      warn_after:
+        count: 1
+        period: day
