@@ -1,0 +1,50 @@
+# dbt v2 catalog definitions. A model selects one by name in its config block.
+catalogs:                              # Named catalogs available to this project.
+  - name: orders_iceberg_demo           # Matches catalog_name in stg_jaffle_shop__orders.
+    type: horizon                      # Snowflake manages the Iceberg catalog.
+    table_format: iceberg              # Models using this catalog write Iceberg tables.
+    config:                            # Required adapter configuration mapping.
+      snowflake:                       # Settings for the active Snowflake adapter.
+        external_volume: SNOWFLAKE_MANAGED  # Required here; use Snowflake-managed storage.
+
+        # Iceberg storage and format — syntax shown for the Snowflake adapter.
+        # base_location_root: demo    # Replace the default _dbt path prefix (custom volume only).
+        # base_location_subpath is model-only; see the orders model for that example.
+        # iceberg_version: 3          # 2 is the default; 3 supports deletion vectors.
+
+        # Snowflake-specific settings — shared defaults for models using this catalog.
+        # external_volume: DEMO_VOL   # Replace the active line to use an existing custom volume.
+        # change_tracking: true       # Enable change tracking; false disables it.
+        # data_retention_time_in_days: 1  # Time Travel retention; range depends on edition.
+        # max_data_extension_time_in_days: 14  # Limit retention extensions for streams (0–90 days).
+        # storage_serialization_policy: COMPATIBLE  # COMPATIBLE or OPTIMIZED; set at creation.
+
+        # Shared dbt routing setting (optional).
+        # catalog_database: DEMO_DB    # Pin the database; omit for dbt's normal routing.
+
+  # AWS alternatives — commented examples; neither is used by the live demo.
+  # A. S3 storage with Horizon: keep type: horizon on the active catalog above.
+  # external_volume: DEMO_S3_VOLUME  # Replace config.snowflake.external_volume above.
+  # This is a Snowflake volume name, not an s3:// URL. Provision the volume with
+  # its S3 location and permissions first. Glue is not required for this path.
+  #
+  # B. S3 storage with AWS Glue: Athena writes the Iceberg files to S3 and
+  # registers the table in Glue; Snowflake reads it through a catalog-linked database.
+  # - name: orders_shared_glue       # Reference this name from the Athena writer model.
+  #   type: glue                    # Glue stores catalog metadata; S3 stores the files.
+  #   table_format: iceberg         # Both engines read the same Iceberg table.
+  #   config:                       # Each engine maps to the same catalog via its own settings.
+  #     athena:                     # Writer: dbt-athena with Glue and S3 write access.
+  #       catalog_database: AwsDataCatalog  # Athena's name for the Glue catalog in this example.
+  #       file_format: parquet      # Optional data-file format; Parquet is the default.
+  #     snowflake:                  # Reader: provision a Glue integration and read grants.
+  #       catalog_database: GLUE_LINKED_DB  # Existing Snowflake database linked to the same Glue catalog.
+  # In the Athena connection/profile, set the destination S3 prefix, for example:
+  # s3_data_dir: s3://example-iceberg-bucket/jaffle-shop/  # Use a dedicated prefix for this pipeline.
+  # In Snowflake, declare the linked Glue table as a source for fct_orders (or use
+  # a supported cross-project ref). Match the actual namespace and table casing;
+  # do not run the Athena writer model in the Snowflake reader project.
+  
+  # On Snowflake, declare the linked table as a source (or use a supported
+  # cross-project ref). Point fct_orders at that input; do not rebuild the Athena
+  # writer model on Snowflake. Match the actual Glue namespace and table casing.
